@@ -17,8 +17,19 @@
     --ok: #006c10; --warn: #a14a00;
     --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c0: #a8a8a2;
   }
+  /* 暗い表示：「自動」なら端末の設定に従い、「ダーク」なら常に。下の2か所は同じ値にする */
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #101010; --card: #191919; --text: #efefef; --sub: #a3a3a3; --line: #333333; --track: #262626;
+    --ink: #efefef; --on-ink: #191919;
+    --up: #eb6263; --down: #338ced; --up-text: #f58a8a; --down-text: #84b9f3;
+    --share: #9887ef; --dividend: #00a888; --benefit: #d28e05; --quiet: #555555;
+    --ok: #4fc963; --warn: #f0a35e;
+    --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c0: #6b6b6b;
+  }
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
       --bg: #101010; --card: #191919; --text: #efefef; --sub: #a3a3a3; --line: #333333; --track: #262626;
       --ink: #efefef; --on-ink: #191919;
       --up: #eb6263; --down: #338ced; --up-text: #f58a8a; --down-text: #84b9f3;
@@ -47,6 +58,7 @@
   label.btn { position: relative; cursor: pointer; }
   label.btn:focus-within { outline: 3px solid var(--share); outline-offset: 2px; }
   label.btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  select.btn { padding: 6px 10px; font-size: 16px; cursor: pointer; }
 
   header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 12px; }
   .status { flex: 1 1 260px; }
@@ -213,6 +225,11 @@
       <button class="btn main" id="refresh" type="button" hidden>最新にする</button>
       <button class="btn" id="pick" type="button" hidden>ノートを開く</button>
       <label class="btn" id="fileLabel">ノートを開く<input id="file" type="file"></label>
+      <select class="btn theme" id="theme" aria-label="表示の明るさ">
+        <option value="auto">表示：自動</option>
+        <option value="light">表示：ライト</option>
+        <option value="dark">表示：ダーク</option>
+      </select>
     </div>
   </header>
   <p id="message" role="alert"></p>
@@ -535,7 +552,8 @@ function sortList(list, key, desc) {
   let handle = null, note = null, list = [], syncFilters = () => {};
   const NO_FILTER = { account: '', benefit: false, loss: false, month: 0, query: '' };
   const filter = { ...NO_FILTER };
-  const view = { sort: 'value', desc: true, gainBy: 'gain', tab: 'summary' };
+  const view = { sort: 'value', desc: true, gainBy: 'gain', tab: 'summary', theme: 'auto' };
+  const THEMES = ['auto', 'light', 'dark'];
   const TABS = ['summary', 'list', 'more'];
 
   // ----- 部品 -----
@@ -900,11 +918,21 @@ function sortList(list, key, desc) {
   $('sortKey').addEventListener('change', e => { view.sort = e.target.value; view.desc = !isText(view.sort); saveView(); render(); });
   $('sortDir').addEventListener('click', () => { view.desc = !view.desc; saveView(); render(); });
 
+  // ----- 表示の明るさ（自動は端末の設定に従う） -----
+  function applyTheme() {
+    if (view.theme === 'auto') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = view.theme;
+    $('theme').value = view.theme;
+  }
+  $('theme').addEventListener('change', e => { view.theme = e.target.value; saveView(); applyTheme(); });
+
   // ----- 起動 -----
   $('pick').hidden = !canPick;
   $('fileLabel').hidden = canPick;
   const load = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
   const v = load(VIEW);
+  if (v && THEMES.includes(v.theme)) view.theme = v.theme;
+  applyTheme();
   if (v && COLS.some(c => c[0] === v.sort)) Object.assign(view, { sort: v.sort, desc: !!v.desc, gainBy: v.gainBy === 'rate' ? 'rate' : 'gain', tab: TABS.includes(v.tab) ? v.tab : 'summary' });
   const saved = load(KEY);
   if (saved) { try { show(saved); } catch (e) { say('前回の内容を表示できませんでした：' + e.message); } }
