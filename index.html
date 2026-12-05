@@ -842,7 +842,7 @@ function sortList(list, key, desc) {
       el('div', { class: 'scroll' }, el('table', { class: 'fundTable' },
         el('thead', {}, el('tr', {}, el('th', { class: 'l', scope: 'col' }, ''), f.years.map(y => el('th', { scope: 'col' }, y)))),
         el('tbody', {}, items.map(it => el('tr', {}, el('th', { class: 'l', scope: 'row' }, it.label), it.values.map(v => el('td', { class: v < 0 ? 'down' : '' }, fundText(it.label, v)))))))),
-      el('p', { class: 'sub' }, '金額は百万円、EPS・1株配当・BPSは円。' + (f.basis ? f.basis + 'の数値。' : '') + '1株配当は株式分割の調整をしていない実額。'),
+      el('p', { class: 'sub' }, '金額は百万円、EPS・1株配当・BPSは円。' + (f.basis ? f.basis + 'の数値。' : '') + 'EPS・1株配当・BPSは株式分割を今の株数にそろえて調整済み。'),
       f.extra ? el('p', { class: 'sub' }, f.extra) : null,
       f.warn ? el('p', { class: 'warn' }, f.warn) : null,
       el('p', { class: 'sub' }, '出典：' + (f.source || '—')),
